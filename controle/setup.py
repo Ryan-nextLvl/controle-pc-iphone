@@ -21,7 +21,7 @@ def main() -> None:
         sys.exit("O endereço precisa começar com https://")
 
     secret = pyotp.random_base32()
-    uri = pyotp.TOTP(secret).provisioning_uri("dono", issuer_name="Controle PC")
+    uri = pyotp.TOTP(secret).provisioning_uri(name="dono", issuer_name="Controle PC")
     print("\nNo app autenticador do iPhone, leia este QR:\n")
     qr = qrcode.QRCode(border=2)
     qr.add_data(uri)
