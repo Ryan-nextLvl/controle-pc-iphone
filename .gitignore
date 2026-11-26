@@ -6,3 +6,4 @@ state.json
 *.png
 .superpowers/
 .claude/
+!static/*.png

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#0f172a">
+  <title>Controle PC</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main id="login" hidden>
+    <form id="login-form">
+      <h1>Controle PC</h1>
+      <label for="password">Senha</label>
+      <input id="password" type="password" autocomplete="current-password" required maxlength="200">
+      <label for="code">Código de 6 dígitos</label>
+      <input id="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="20">
+      <button id="login-button" type="submit">Entrar</button>
+      <p id="login-message" role="status"></p>
+    </form>
+  </main>
+
+  <main id="control" hidden>
+    <div id="stage">
+      <div id="viewport"><div id="screen"></div></div>
+      <div id="status" hidden>
+        <p id="status-text" role="status"></p>
+        <button id="retry" type="button">Tentar de novo</button>
+      </div>
+      <div id="menu" hidden>
+        <button type="button" id="cad">Ctrl+Alt+Del</button>
+        <button type="button" data-shortcut="lock">Bloquear o PC</button>
+        <button type="button" data-shortcut="camera">Abrir a câmera</button>
+        <button type="button" data-shortcut="claude">Abrir o Claude Code</button>
+        <button type="button" id="logout">Sair</button>
+      </div>
+      <div id="paste" hidden>
+        <label for="paste-text">Texto para digitar no PC</label>
+        <textarea id="paste-text" rows="4" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+        <div><button type="button" id="paste-send">Enviar</button> <button type="button" id="paste-cancel">Cancelar</button></div>
+      </div>
+    </div>
+    <textarea id="keyboard" aria-label="Teclado" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></textarea>
+    <nav id="bar">
+      <button type="button" id="toggle-keyboard" aria-label="Teclado">⌨</button>
+      <button type="button" data-key="esc">Esc</button>
+      <button type="button" data-key="tab">Tab</button>
+      <button type="button" id="ctrl" aria-pressed="false">Ctrl</button>
+      <button type="button" data-key="left" aria-label="Seta para a esquerda">←</button>
+      <button type="button" data-key="up" aria-label="Seta para cima">↑</button>
+      <button type="button" data-key="down" aria-label="Seta para baixo">↓</button>
+      <button type="button" data-key="right" aria-label="Seta para a direita">→</button>
+      <button type="button" data-key="enter">Enter</button>
+      <button type="button" id="open-paste">Colar</button>
+      <button type="button" id="open-menu" aria-label="Mais ações">⋯</button>
+    </nav>
+  </main>
+</body>
+</html>

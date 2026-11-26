@@ -59,7 +59,7 @@ def test_logout_invalida_o_token(client, clock):
 
 def test_cabecalhos_de_protecao(client):
     headers = client.get("/api/session").headers
-    assert headers["content-security-policy"] == "default-src 'self'"
+    assert headers["content-security-policy"] == "default-src 'self'; img-src 'self' data:"
     assert headers["x-frame-options"] == "DENY"
 
 
@@ -73,3 +73,12 @@ def test_registro_sem_segredos(client, clock, cfg):
     assert "login_fail" in log and "login_ok" in log and "100.64.0.7" in log and "iPhone" in log
     for secret in ("palpite-secreto", "123987", PASSWORD, code):
         assert secret not in log
+
+
+def test_arquivos_da_interface_com_tipo_certo(client):
+    # No Windows o tipo vem do registro e pode ser text/plain: o navegador recusa o módulo.
+    assert client.get("/").headers["content-type"].startswith("text/html")
+    for name, kind in (("app.js", "text/javascript"), ("keys.js", "text/javascript"),
+                       ("manifest.webmanifest", "application/manifest+json")):
+        response = client.get(f"/{name}")
+        assert response.status_code == 200 and response.headers["content-type"].startswith(kind)

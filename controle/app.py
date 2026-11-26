@@ -1,4 +1,5 @@
 """Rotas HTTP. Executar: uvicorn --factory controle.app:from_disk --host 127.0.0.1 --port 8765"""
+import mimetypes
 import time
 from pathlib import Path
 
@@ -16,6 +17,11 @@ from controle.sessions import Sessions
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 COOKIE = "session"
+# No Windows os tipos vêm do registro, que programas alteram; o navegador recusa módulo como text/plain.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+# img-src data: é exigido pelo noVNC (cursor e blocos JPEG da tela).
+CSP = "default-src 'self'; img-src 'self' data:"
 
 
 class Login(BaseModel):
@@ -44,7 +50,7 @@ def create_app(cfg: Config, vnc_addr=("127.0.0.1", 5900), clock=time.time) -> Fa
             response = Response(status_code=403)
         else:
             response = await call_next(request)
-        response.headers["Content-Security-Policy"] = "default-src 'self'"
+        response.headers["Content-Security-Policy"] = CSP
         response.headers["X-Frame-Options"] = "DENY"
         return response
 
