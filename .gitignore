@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+config.json
+state.json
+*.log
+*.png
+.superpowers/
