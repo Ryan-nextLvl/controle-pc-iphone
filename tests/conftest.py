@@ -30,3 +30,11 @@ def cfg(tmp_path):
 
 def code_at(when: float) -> str:
     return pyotp.TOTP(SECRET).at(int(when))
+
+
+def login(client, clock, password=PASSWORD, code=None):
+    return client.post(
+        "/api/login",
+        json={"password": password, "code": code or code_at(clock.now)},
+        headers={"origin": ORIGIN},
+    )

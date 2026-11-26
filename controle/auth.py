@@ -40,6 +40,10 @@ class Authenticator:
         self._locked_until = state.get("locked_until", 0)
         self._last_step = state.get("last_step", 0)
 
+    def retry_after(self) -> int:
+        """Segundos de bloqueio que ainda faltam (0 = pode tentar)."""
+        return max(0, math.ceil(self._locked_until - self._clock()))
+
     def check(self, password: str, code: str) -> Result:
         # Sem o lock, pedidos simultâneos passariam todos antes do bloqueio.
         with self._lock:
