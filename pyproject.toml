@@ -3,5 +3,22 @@ name = "controle-pc"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "argon2-cffi>=25.1.0",
+    "fastapi>=0.165.0",
+    "pycryptodome>=4.6.0",
+    "pyotp>=2.12.1",
+    "pywin32>=312",
+    "qrcode>=8.2",
+    "uvicorn[standard]>=0.54.0",
     "vncdotool>=1.4.2",
 ]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
