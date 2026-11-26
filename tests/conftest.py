@@ -5,7 +5,7 @@ from argon2 import PasswordHasher
 from controle.config import Config
 
 PASSWORD = "uma senha bem longa"
-SECRET = "JBSWY3DPEHPK3PXP"
+SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 ORIGIN = "https://pc.exemplo.ts.net"
 
 
