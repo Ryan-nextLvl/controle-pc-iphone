@@ -2,7 +2,9 @@
 
 uv run python tools/probe_vnc.py            captura depois de 20 s -> tela.png
 uv run python tools/probe_vnc.py --teclas   testa Win+R e Win+L
+uv run python tools/probe_vnc.py --camera   abre o app Câmera e captura
 """
+import os
 import sys
 import time
 from getpass import getpass
@@ -23,6 +25,12 @@ def main() -> None:
             client.keyPress("esc")
             time.sleep(1)
             client.keyPress("super-l")
+        elif "--camera" in sys.argv:
+            print("Abrindo a Câmera; não clique em nada por 15 s.")
+            os.startfile("microsoft.windows.camera:")
+            time.sleep(15)
+            client.captureScreen("tela.png")
+            print("Salvo em tela.png")
         else:
             print(f"Capturando em {WAIT} s. Bloqueie o PC (Win+L) ou abra a Câmera.")
             time.sleep(WAIT)
