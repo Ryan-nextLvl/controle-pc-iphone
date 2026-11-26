@@ -55,11 +55,12 @@ $python = Join-Path $app '.venv\Scripts\python.exe'
 $action = New-ScheduledTaskAction -Execute $python -WorkingDirectory $app -Argument `
     '-m uvicorn --factory controle.app:from_disk --host 127.0.0.1 --port 8765 --no-server-header --no-access-log'
 $trigger = New-ScheduledTaskTrigger -AtStartup
-$principal = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\LOCAL SERVICE' -LogonType ServiceAccount
+# SID e não o nome: no Windows em português a conta é "SERVIÇO LOCAL".
+$principal = New-ScheduledTaskPrincipal -UserId 'S-1-5-19' -LogonType ServiceAccount
 $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 `
     -RestartInterval (New-TimeSpan -Minutes 1) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
 Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -Principal $principal `
-    -Settings $settings -Force | Out-Null
+    -Settings $settings -Force -ErrorAction Stop | Out-Null
 
 if (Test-Path (Join-Path $base 'config.json')) {
     Start-ScheduledTask -TaskName $task
