@@ -1,4 +1,4 @@
-#Requires -RunAsAdministrator
+﻿#Requires -RunAsAdministrator
 # Instala o app em C:\ProgramData\ControlePC e cria a tarefa que o inicia junto com o Windows.
 # Pode ser rodado de novo para atualizar; a configuração é mantida.
 $ErrorActionPreference = 'Stop'
@@ -22,8 +22,10 @@ if (Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue) {
 }
 
 # Qualquer usuário cria pastas em ProgramData: não confiamos em uma que já exista.
-if ((Test-Path $base) -and ((Get-Item $base -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-    throw "$base é um atalho/junção. Apague-o e rode de novo."
+foreach ($folder in $base, $app) {
+    if ((Test-Path $folder) -and ((Get-Item $folder -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "$folder é um atalho/junção. Apague-o e rode de novo."
+    }
 }
 New-Item -ItemType Directory -Force $base | Out-Null
 Invoke-Checked { icacls $base /setowner $admins /T /C /Q }
