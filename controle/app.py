@@ -2,13 +2,15 @@
 import time
 from pathlib import Path
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, Request, Response, WebSocket
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.requests import HTTPConnection
 
+from controle import rfb
 from controle.audit import audit
 from controle.auth import Authenticator
+from controle.bridge import BAD_ORIGIN, NO_SESSION, NO_VNC, relay
 from controle.config import DATA_DIR, Config, load
 from controle.sessions import Sessions
 
@@ -75,6 +77,29 @@ def create_app(cfg: Config, vnc_addr=("127.0.0.1", 5900), clock=time.time) -> Fa
         response = Response(status_code=204)
         response.delete_cookie(COOKIE, secure=True, httponly=True, samesite="strict")
         return response
+
+    @app.websocket("/ws")
+    async def screen(ws: WebSocket):
+        # Aceita antes de fechar: só assim o navegador recebe o código do motivo.
+        await ws.accept()
+        token = token_of(ws)
+        # O navegador não aplica CORS a WebSocket: sem esta checagem, outro site usaria o cookie.
+        if ws.headers.get("origin") != cfg.origin:
+            record(ws, "ws_origin_denied")
+            return await ws.close(BAD_ORIGIN)
+        if not sessions.valid(token):
+            record(ws, "ws_no_session")
+            return await ws.close(NO_SESSION)
+        try:
+            reader, writer = await rfb.connect(vnc_addr, cfg.vnc_password)
+        except (OSError, EOFError, TimeoutError):
+            record(ws, "vnc_unavailable")
+            return await ws.close(NO_VNC)
+        record(ws, "screen_open")
+        code = await relay(ws, reader, writer, sessions, token)
+        record(ws, "screen_close")
+        if code:
+            await ws.close(code)
 
     app.mount("/", StaticFiles(directory=STATIC, html=True, check_dir=False))
     return app
