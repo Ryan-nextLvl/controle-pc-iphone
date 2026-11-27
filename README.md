@@ -1,8 +1,42 @@
 # Controle do PC pelo iPhone
 
-Ver e usar o PC, desde a tela de login do Windows, pelo iPhone no 4G.
+Ver e usar o próprio PC com Windows, desde a tela de login, pelo iPhone no 4G, direto no
+Safari. Projeto pessoal para aprender cibersegurança.
 
-`iPhone → Tailscale (HTTPS) → servidor em 127.0.0.1:8765 → TightVNC em 127.0.0.1:5900`
+> Desenvolvido com ajuda de IA (Claude Code): o código foi escrito por ela; as decisões, a
+> instalação e os testes no aparelho foram meus.
+
+<img src="docs/img/entrada.png" alt="Tela de entrada com Face ID" width="260">
+
+## Como funciona
+
+```
+iPhone (Safari)  →  Tailscale (rede privada, HTTPS)  →  servidor Python em 127.0.0.1
+                                                          →  TightVNC em 127.0.0.1
+```
+
+A captura de tela é do [TightVNC](https://www.tightvnc.com/) e o desenho no navegador é do
+[noVNC](https://novnc.com/). O que é deste projeto: autenticação, sessão, ponte WebSocket,
+registro, instalador, modo mouse e teclado.
+
+## Segurança
+
+| Camada | O que protege |
+|---|---|
+| Só rede privada (Tailscale) | Nada exposto na internet; nenhuma porta aberta no roteador |
+| Passkey com Face ID (WebAuthn) | Sem senha para adivinhar, vazar ou cair em phishing |
+| Cadastro com código gerado no PC | Só quem administra o PC cadastra um aparelho |
+| Atraso crescente | Chutar o código de cadastro não é viável |
+| Cookie `Secure`, `HttpOnly`, `SameSite=Strict` e checagem de `Origin` | Outro site não usa a sessão |
+| Sessão de 15 min sem uso | A atualização automática da tela não conta como uso |
+| Ponte autentica no VNC | A senha do VNC nunca vai para o celular |
+| Segredo cifrado com DPAPI e permissões de pasta | Outros usuários do PC não leem |
+| Serviço como `LOCAL SERVICE` | Pouco privilégio; não pode alterar o próprio código |
+| Registro de acessos | Sem teclas nem códigos |
+
+Os ataques que fiz contra o app e as **fraquezas que continuam** estão em
+[docs/testes-de-seguranca.md](docs/testes-de-seguranca.md). Não houve auditoria
+independente.
 
 ## Antes de instalar
 
@@ -95,4 +129,7 @@ uv run pytest
 node --test tests/*.test.mjs
 ```
 
-noVNC 1.7.0 (MPL 2.0) copiado sem alterações para `static/novnc/`.
+## Componentes de terceiros
+
+noVNC 1.7.0 (MPL 2.0) e pako (MIT) estão em `static/novnc/`, sem alterações, com suas
+licenças.

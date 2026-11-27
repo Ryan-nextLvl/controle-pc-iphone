@@ -7,4 +7,5 @@ state.json
 .superpowers/
 .claude/
 !static/*.png
+!docs/img/*.png
 .playwright-mcp/

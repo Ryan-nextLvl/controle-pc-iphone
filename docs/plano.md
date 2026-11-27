@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Repositório novo: `C:\Users\Ryan\controle-pc` (git local; sem remoto sem pedido do usuário).
+- Repositório novo: pasta própria `controle-pc` (git local; sem remoto sem pedido do usuário).
 - Commits sem `Co-Authored-By` e sem arquivos de agente.
 - Servidor e VNC escutam só em `127.0.0.1`. Nunca `tailscale funnel`.
 - Nenhuma senha em texto puro no código, no git, nos logs ou em disco.
