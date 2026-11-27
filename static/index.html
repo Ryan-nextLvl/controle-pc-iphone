@@ -14,15 +14,19 @@
 </head>
 <body>
   <main id="login" hidden>
-    <form id="login-form">
+    <div id="login-box">
       <h1>Controle PC</h1>
-      <label for="password">Senha</label>
-      <input id="password" type="password" autocomplete="current-password" required maxlength="200">
-      <label for="code">Código de 6 dígitos</label>
-      <input id="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="20">
-      <button id="login-button" type="submit">Entrar</button>
+      <button id="login-button" type="button">Entrar com Face ID</button>
       <p id="login-message" role="status"></p>
-    </form>
+      <details>
+        <summary>Cadastrar este iPhone</summary>
+        <form id="enroll-form">
+          <label for="code">Código mostrado no PC</label>
+          <input id="code" required maxlength="20" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false">
+          <button id="enroll-button" type="submit">Cadastrar com Face ID</button>
+        </form>
+      </details>
+    </div>
   </main>
 
   <main id="control" hidden>

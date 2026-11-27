@@ -10,7 +10,7 @@ from starlette.requests import HTTPConnection
 
 from controle import rfb
 from controle.audit import audit
-from controle.auth import Authenticator
+from controle.auth import Authenticator, Blocked, Denied
 from controle.bridge import BAD_ORIGIN, NO_SESSION, NO_VNC, relay
 from controle.config import DATA_DIR, Config, load
 from controle.sessions import Sessions
@@ -24,15 +24,23 @@ mimetypes.add_type("application/manifest+json", ".webmanifest")
 CSP = "default-src 'self'; img-src 'self' data:"
 
 
-class Login(BaseModel):
-    password: str = Field(max_length=200)
+class Code(BaseModel):
     code: str = Field(max_length=20)
+
+
+class Login(BaseModel):
+    credential: dict
+
+
+class Enrollment(Code):
+    credential: dict
 
 
 def create_app(cfg: Config, vnc_addr=("127.0.0.1", 5900), clock=time.time) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     auth = Authenticator(cfg, clock)
     sessions = Sessions(clock=clock)
+    app.state.cfg = cfg
 
     def record(conn: HTTPConnection, event: str) -> None:
         # O último item é o que o `tailscale serve` acrescentou; os anteriores o cliente inventa.
@@ -54,22 +62,47 @@ def create_app(cfg: Config, vnc_addr=("127.0.0.1", 5900), clock=time.time) -> Fa
         response.headers["X-Frame-Options"] = "DENY"
         return response
 
-    @app.post("/api/login")
-    def login(body: Login, request: Request):
-        blocked = auth.retry_after()
-        if blocked:
+    def attempt(request: Request, action, failure: str):
+        """Executa um passo de autenticação; recusa vira 401, bloqueio vira 429."""
+        try:
+            return action(), None
+        except Blocked as blocked:
             record(request, "login_blocked")
-            return Response(status_code=429, headers={"Retry-After": str(blocked)})
-        result = auth.check(body.password, body.code)
-        if not result.ok:
-            record(request, "login_fail")
-            return Response(status_code=401, headers={"Retry-After": str(result.retry_after)})
-        record(request, "login_ok")
+            return None, Response(status_code=429, headers={"Retry-After": str(blocked.retry_after)})
+        except Denied as denied:
+            record(request, failure)
+            return None, Response(status_code=401, headers={"Retry-After": str(denied.retry_after)})
+
+    def open_session(request: Request, event: str) -> Response:
+        record(request, event)
         response = Response(status_code=204)
         response.set_cookie(
             COOKIE, sessions.create(), secure=True, httponly=True, samesite="strict"
         )
         return response
+
+    def as_json(options: str) -> Response:
+        return Response(options, media_type="application/json")
+
+    @app.post("/api/enroll/options")
+    def enroll_options(body: Code, request: Request):
+        options, refused = attempt(request, lambda: auth.start_enrollment(body.code), "enroll_fail")
+        return refused or as_json(options)
+
+    @app.post("/api/enroll")
+    def enroll(body: Enrollment, request: Request):
+        _, refused = attempt(request, lambda: auth.finish_enrollment(body.code, body.credential), "enroll_fail")
+        return refused or open_session(request, "enroll_ok")
+
+    @app.post("/api/login/options")
+    def login_options(request: Request):
+        options, refused = attempt(request, auth.start_login, "login_no_device")
+        return refused or as_json(options)
+
+    @app.post("/api/login")
+    def login(body: Login, request: Request):
+        _, refused = attempt(request, lambda: auth.finish_login(body.credential), "login_fail")
+        return refused or open_session(request, "login_ok")
 
     @app.get("/api/session")
     def session(request: Request):

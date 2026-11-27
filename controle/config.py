@@ -15,8 +15,6 @@ _MACHINE_SCOPE = 0x4
 
 @dataclass
 class Config:
-    password_hash: str
-    totp_secret: str
     vnc_password: str
     origin: str
     data_dir: Path
@@ -41,8 +39,6 @@ def _open(text: str) -> str:
 def save(cfg: Config) -> None:
     cfg.data_dir.mkdir(parents=True, exist_ok=True)
     stored = {
-        "password_hash": cfg.password_hash,
-        "totp_secret": _seal(cfg.totp_secret),
         "vnc_password": _seal(cfg.vnc_password),
         "origin": cfg.origin,
     }
@@ -52,8 +48,6 @@ def save(cfg: Config) -> None:
 def load(data_dir: Path) -> Config:
     stored = json.loads((data_dir / "config.json").read_text(encoding="utf-8"))
     return Config(
-        stored["password_hash"],
-        _open(stored["totp_secret"]),
         _open(stored["vnc_password"]),
         stored["origin"],
         data_dir,

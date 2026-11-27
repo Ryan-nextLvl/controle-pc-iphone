@@ -1,6 +1,7 @@
 import RFB from "./novnc/core/rfb.js";
 import { KEY, SHORTCUTS, diffText, keysym } from "./keys.js";
 import { attachZoom } from "./gestures.js";
+import { createPasskey, usePasskey } from "./passkey.js";
 
 const $ = (id) => document.getElementById(id);
 const RETRY_DELAYS = [1, 2, 4];
@@ -36,39 +37,51 @@ function showControl() {
   connect();
 }
 
+function busy(on) {
+  $("login-button").disabled = $("enroll-button").disabled = on;
+}
+
 function countdown(seconds, message) {
-  $("login-button").disabled = seconds > 0;
+  busy(seconds > 0);
   $("login-message").textContent = seconds > 0 ? `${message} Aguarde ${seconds} s.` : message;
   if (seconds > 0) setTimeout(() => countdown(seconds - 1, message), 1000);
 }
 
-$("login-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  $("login-button").disabled = true;
-  let response;
-  try {
-    response = await fetch("/api/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: $("password").value, code: $("code").value }),
-    });
-  } catch {
-    countdown(0, "Sem conexão com o PC.");
-    return;
-  }
-  $("code").value = "";
+const post = (path, body) =>
+  fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+function refused(response, message) {
   const wait = Number(response.headers.get("Retry-After") ?? 0);
-  if (response.status === 204) {
-    $("password").value = "";
-    $("login-button").disabled = false;
+  if (response.status === 429) countdown(wait, "Muitas tentativas.");
+  else if (response.status === 401) countdown(wait, message);
+  else countdown(0, "Não foi possível entrar.");
+}
+
+// Cadastro e entrada têm o mesmo formato: pedir o desafio, Face ID, devolver a assinatura.
+async function faceId(path, extra, sign, message) {
+  busy(true);
+  $("login-message").textContent = "";
+  try {
+    let response = await post(`${path}/options`, extra);
+    if (!response.ok) return refused(response, message);
+    const credential = await sign(await response.json());
+    response = await post(path, { ...extra, credential });
+    if (!response.ok) return refused(response, message);
+    $("code").value = "";
+    busy(false);
     showControl();
-  } else if (response.status === 401) {
-    countdown(wait, "Senha ou código incorretos.");
-  } else if (response.status === 429) {
-    countdown(wait, "Muitas tentativas.");
-  } else {
-    countdown(0, "Não foi possível entrar.");
+  } catch (error) {
+    // NotAllowedError: a pessoa cancelou o Face ID ou o iOS recusou.
+    countdown(0, error.name === "NotAllowedError" ? "Face ID cancelado." : "Não foi possível usar o Face ID.");
   }
+}
+
+$("login-button").addEventListener("click", () =>
+  faceId("/api/login", {}, usePasskey, "Este iPhone não está cadastrado ou não foi reconhecido."));
+
+$("enroll-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  faceId("/api/enroll", { code: $("code").value }, createPasskey, "Código errado ou vencido.");
 });
 
 // ---------- tela do PC ----------

@@ -10,7 +10,7 @@ Ver e usar o PC, desde a tela de login do Windows, pelo iPhone no 4G.
   ("Allow loopback connections" e "Allow only loopback").
 - **Tailscale** no PC e no iPhone, conta com verificação em duas etapas, "Run unattended"
   ligado. O nome do PC não deve ter informação pessoal (aparece em registros públicos).
-- Um app autenticador no iPhone.
+- Face ID ligado no iPhone, com as Chaves do iCloud (app Senhas).
 - `uv` instalado no PC.
 
 ## Instalação
@@ -27,8 +27,9 @@ Depois, no mesmo PowerShell:
 cd C:\ProgramData\ControlePC\app; .\.venv\Scripts\python.exe -m controle.setup
 ```
 
-O assistente pede a senha do app, a senha do VNC e o endereço
-(`https://NOME-DO-PC.NOME-DA-REDE.ts.net`, sem barra no final) e mostra o QR do 2FA.
+O assistente pede a senha do VNC e o endereço
+(`https://NOME-DO-PC.NOME-DA-REDE.ts.net`, sem barra no final) e mostra um **código de
+cadastro**, válido por 10 minutos e um único uso.
 
 ```powershell
 Start-ScheduledTask ControlePC
@@ -48,7 +49,9 @@ Nunca use `tailscale funnel`: ele publica o app na internet aberta.
 
 1. Ligue o Tailscale no iPhone e abra o endereço no Safari.
 2. Compartilhar → **Adicionar à Tela de Início**.
-3. Entre com a senha e o código de 6 dígitos.
+3. Na primeira vez: **Cadastrar este iPhone**, digite o código do PC e confirme com o Face ID.
+   Depois é só **Entrar com Face ID**. O iOS aceita o código de desbloqueio do iPhone se o
+   rosto falhar, então use um código forte.
 
 Toque = clique · toque longo = clique direito · dois dedos = rolagem · pinça = zoom
 (com zoom, dois dedos movem a imagem). A barra de baixo abre o teclado; `⋯` tem
@@ -64,8 +67,8 @@ Rode `tools\install.ps1` de novo como administrador. A configuração é mantida
 
 | Situação | O que fazer |
 |---|---|
-| Perdi o iPhone | No painel do Tailscale, remova o aparelho. Depois rode o assistente de novo (troca a senha e o 2FA) e reinicie a tarefa. |
-| Perdi o autenticador | No PC, rode o assistente de novo e reinicie a tarefa. |
+| Perdi o iPhone | No painel do Tailscale, remova o aparelho. Depois rode o assistente de novo (apaga o cadastro) e reinicie a tarefa. |
+| Troquei de iPhone ou o Face ID não é aceito | No PC, rode o assistente de novo (Enter mantém o que já estava), reinicie a tarefa e cadastre. |
 | "A tela do PC não está disponível" | Confira o serviço `tvnserver` e se a senha do VNC é a mesma do assistente. |
 | O app não abre | PC ligado? Tailscale ligado nos dois? `Get-ScheduledTask ControlePC` está `Running`? |
 | Bloqueado por erros | Espere o tempo indicado (no máximo 1 hora). |
@@ -77,7 +80,7 @@ Stop-ScheduledTask ControlePC; Start-ScheduledTask ControlePC
 ```
 
 Registro de acessos: `C:\ProgramData\ControlePC\acesso.log` (data, evento, IP e aparelho;
-sem senhas nem teclas).
+sem códigos nem teclas).
 
 ## Desenvolvimento
 
