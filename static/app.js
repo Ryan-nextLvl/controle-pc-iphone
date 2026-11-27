@@ -2,6 +2,7 @@ import RFB from "./novnc/core/rfb.js";
 import { KEY, SHORTCUTS, diffText, keysym } from "./keys.js";
 import { attachZoom } from "./gestures.js";
 import { createPasskey, usePasskey } from "./passkey.js";
+import { createTrackpad } from "./trackpad.js";
 
 const $ = (id) => document.getElementById(id);
 const RETRY_DELAYS = [1, 2, 4];
@@ -15,7 +16,7 @@ let hiddenAt = 0;
 let ctrlHeld = false;
 let typed = PADDING;
 
-const resetZoom = attachZoom($("viewport"), $("screen"));
+const view = attachZoom($("viewport"), $("screen"));
 
 // ---------- acesso ----------
 
@@ -33,7 +34,7 @@ function showControl() {
   $("login").hidden = true;
   $("control").hidden = false;
   attempts = 0;
-  resetZoom();
+  view.reset();
   connect();
 }
 
@@ -98,6 +99,8 @@ function disconnect() {
   rfb = socket = null;
   try { old?.disconnect(); } catch { /* já estava fechado */ }
   $("screen").replaceChildren();
+  $("cursor").toggleAttribute("hidden", true); // SVG não tem a propriedade .hidden
+  trackpad.cancel();
 }
 
 function connect() {
@@ -115,7 +118,11 @@ function connect() {
   rfb.compressionLevel = 6;
   rfb.showDotCursor = true;
   rfb.focusOnClick = false; // tocar na tela não pode fechar o teclado do iPhone
-  rfb.addEventListener("connect", () => { attempts = 0; status(""); });
+  rfb.addEventListener("connect", () => {
+    attempts = 0;
+    status("");
+    requestAnimationFrame(() => drawCursor());
+  });
 }
 
 function closed(ws, code) {
@@ -153,6 +160,62 @@ document.addEventListener("visibilitychange", () => {
   else if (!$("control").hidden) resume(Date.now() - hiddenAt > 5000);
 });
 
+// ---------- modo mouse ----------
+
+const canvas = () => $("screen").querySelector("canvas");
+
+const trackpad = createTrackpad({
+  // largura e altura do canvas são as da tela do PC; o CSS só muda como ela aparece
+  size: () => canvas() ?? { width: 1, height: 1 },
+  scale: () => (canvas()?.getBoundingClientRect().width || 1) / (canvas()?.width || 1),
+  send(x, y, mask) {
+    // O noVNC não oferece envio de mouse por coordenada; usamos a função interna da versão copiada (1.7.0).
+    if (rfb && canvas()) RFB.messages.pointerEvent(rfb._sock, x, y, mask);
+    drawCursor(true);
+  },
+  zoom(factor, x, y) {
+    view.zoomBy(factor, x, y);
+    drawCursor();
+  },
+});
+
+function drawCursor(follow = false) {
+  const screen = canvas();
+  const show = !$("pad").hidden && !!screen && screen.width > 1;
+  $("cursor").toggleAttribute("hidden", !show);
+  if (!show) return;
+  const [x, y] = trackpad.position();
+  const point = () => {
+    const box = screen.getBoundingClientRect();
+    return [box.left + (x * box.width) / screen.width, box.top + (y * box.height) / screen.height];
+  };
+  if (follow) view.reveal(...point());
+  const [left, top] = point();
+  const stage = $("stage").getBoundingClientRect();
+  $("cursor").style.transform = `translate(${left - stage.left}px, ${top - stage.top}px)`;
+}
+
+const touches = (list) => Array.from(list, (t) => ({ id: t.identifier, x: t.clientX, y: t.clientY }));
+for (const [name, handle] of [
+  ["touchstart", (e) => trackpad.start(touches(e.changedTouches), e.timeStamp)],
+  ["touchmove", (e) => trackpad.move(touches(e.changedTouches))],
+  ["touchend", (e) => trackpad.end(touches(e.targetTouches), e.timeStamp)],
+  ["touchcancel", () => trackpad.cancel()],
+]) {
+  $("pad").addEventListener(name, (event) => { event.preventDefault(); handle(event); }, { passive: false });
+}
+
+function setPad(on) {
+  trackpad.cancel();
+  $("pad").hidden = !on;
+  $("toggle-pad").setAttribute("aria-pressed", String(on));
+  localStorage.setItem("mouse", on ? "1" : "0");
+  drawCursor();
+}
+
+// Ligado por padrão em telas de toque.
+setPad((localStorage.getItem("mouse") ?? (matchMedia("(pointer: coarse)").matches ? "1" : "0")) === "1");
+
 // ---------- teclado ----------
 
 function press(...keys) {
@@ -184,7 +247,12 @@ function resetKeyboard() {
   keyboard.setSelectionRange(PADDING.length, PADDING.length);
 }
 
-keyboard.addEventListener("focus", resetKeyboard);
+keyboard.addEventListener("focus", () => {
+  resetKeyboard();
+  setTimeout(resetKeyboard); // o iOS reposiciona o cursor de texto depois do foco
+  document.documentElement.classList.add("typing");
+});
+keyboard.addEventListener("blur", () => document.documentElement.classList.remove("typing"));
 keyboard.addEventListener("input", () => {
   const { backspaces, insert } = diffText(typed, keyboard.value);
   typed = keyboard.value;
@@ -207,6 +275,8 @@ $("bar").addEventListener("click", (event) => {
   } else if (button.id === "toggle-keyboard") {
     if (document.activeElement === keyboard) keyboard.blur();
     else keyboard.focus();
+  } else if (button.id === "toggle-pad") {
+    setPad($("pad").hidden);
   } else if (button.id === "open-paste") {
     keyboard.blur();
     $("paste").hidden = false;
@@ -258,10 +328,15 @@ $("menu").addEventListener("click", async (event) => {
 });
 
 // O teclado do iPhone cobre a página: encolhemos o app para a barra ficar visível.
-window.visualViewport?.addEventListener("resize", () => {
-  document.documentElement.style.setProperty("--height", `${window.visualViewport.height}px`);
-  window.scrollTo(0, 0);
-});
+// O iOS também desliza a área visível (offsetTop): o app precisa acompanhar.
+function fit() {
+  const visible = window.visualViewport;
+  document.documentElement.style.setProperty("--height", `${visible.height}px`);
+  document.documentElement.style.setProperty("--top", `${visible.offsetTop}px`);
+  requestAnimationFrame(() => drawCursor(true));
+}
+window.visualViewport?.addEventListener("resize", fit);
+window.visualViewport?.addEventListener("scroll", fit);
 
 fetch("/api/session").then(
   (response) => (response.status === 204 ? showControl() : showLogin()),

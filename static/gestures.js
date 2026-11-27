@@ -41,5 +41,23 @@ export function attachZoom(viewport, screen) {
   for (const name of ["gesturestart", "gesturemove", "gestureend"]) {
     viewport.addEventListener(name, handle, true);
   }
-  return () => apply(1);
+  return {
+    reset: () => apply(1),
+    // amplia mantendo parado o ponto (x, y) da janela
+    zoomBy(factor, x, y) {
+      const box = viewport.getBoundingClientRect();
+      const imageX = (viewport.scrollLeft + x - box.left) / zoom;
+      const imageY = (viewport.scrollTop + y - box.top) / zoom;
+      apply(zoom * factor);
+      viewport.scrollLeft = imageX * zoom - (x - box.left);
+      viewport.scrollTop = imageY * zoom - (y - box.top);
+    },
+    // rola a imagem para o ponto (x, y) não ficar fora nem colado na borda
+    reveal(x, y) {
+      const box = viewport.getBoundingClientRect();
+      const margin = Math.min(48, box.width / 4, box.height / 4);
+      viewport.scrollLeft += Math.min(0, x - box.left - margin) + Math.max(0, x - box.right + margin);
+      viewport.scrollTop += Math.min(0, y - box.top - margin) + Math.max(0, y - box.bottom + margin);
+    },
+  };
 }

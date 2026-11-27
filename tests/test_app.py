@@ -73,6 +73,8 @@ def test_cabecalhos_de_protecao(client):
     headers = client.get("/api/session").headers
     assert headers["content-security-policy"] == "default-src 'self'; img-src 'self' data:"
     assert headers["x-frame-options"] == "DENY"
+    # sem isto o iPhone mistura arquivos velhos e novos depois de uma atualização
+    assert headers["cache-control"] == "no-cache"
 
 
 def test_registro_sem_segredos(client, clock, cfg):

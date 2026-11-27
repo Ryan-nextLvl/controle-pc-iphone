@@ -32,6 +32,8 @@
   <main id="control" hidden>
     <div id="stage">
       <div id="viewport"><div id="screen"></div></div>
+      <div id="pad" hidden></div>
+      <svg id="cursor" hidden width="18" height="24" viewBox="0 0 18 24" aria-hidden="true"><path d="M1 1v18l5-4 3 8 4-2-3-7h7z" fill="#fff" stroke="#000" stroke-width="1.5"/></svg>
       <div id="status" hidden>
         <p id="status-text" role="status"></p>
         <button id="retry" type="button">Tentar de novo</button>
@@ -52,6 +54,7 @@
     <textarea id="keyboard" aria-label="Teclado" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></textarea>
     <nav id="bar">
       <button type="button" id="toggle-keyboard" aria-label="Teclado">⌨</button>
+      <button type="button" id="toggle-pad" aria-pressed="false">Mouse</button>
       <button type="button" data-key="esc">Esc</button>
       <button type="button" data-key="tab">Tab</button>
       <button type="button" id="ctrl" aria-pressed="false">Ctrl</button>

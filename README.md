@@ -53,9 +53,12 @@ Nunca use `tailscale funnel`: ele publica o app na internet aberta.
    Depois é só **Entrar com Face ID**. O iOS aceita o código de desbloqueio do iPhone se o
    rosto falhar, então use um código forte.
 
-Toque = clique · toque longo = clique direito · dois dedos = rolagem · pinça = zoom
-(com zoom, dois dedos movem a imagem). A barra de baixo abre o teclado; `⋯` tem
-Ctrl+Alt+Del, bloquear, câmera, Claude Code e sair.
+**Modo mouse** (botão `Mouse`, ligado por padrão no celular): o dedo empurra um cursor.
+Arrastar move · toque clica · segurar parado e arrastar arrasta · toque com dois dedos =
+clique direito · deslizar dois dedos = rolagem · pinça = zoom.
+
+Com o modo desligado: toque = clique no lugar tocado · toque longo = clique direito.
+A barra de baixo abre o teclado; `⋯` tem Ctrl+Alt+Del, bloquear, câmera, Claude Code e sair.
 
 A sessão expira após 15 minutos sem toque nem tecla.
 
@@ -89,7 +92,7 @@ uv run pytest
 ```
 
 ```powershell
-node --test tests/keys.test.mjs
+node --test tests/*.test.mjs
 ```
 
 noVNC 1.7.0 (MPL 2.0) copiado sem alterações para `static/novnc/`.

@@ -60,6 +60,7 @@ def create_app(cfg: Config, vnc_addr=("127.0.0.1", 5900), clock=time.time) -> Fa
             response = await call_next(request)
         response.headers["Content-Security-Policy"] = CSP
         response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Cache-Control"] = "no-cache"
         return response
 
     def attempt(request: Request, action, failure: str):
