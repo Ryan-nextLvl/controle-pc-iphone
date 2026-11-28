@@ -4,6 +4,7 @@
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 ![Windows](https://img.shields.io/badge/PC-Windows-0078d4)
 ![iOS Safari](https://img.shields.io/badge/celular-iOS%20Safari-lightgrey)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
 
 Ver e usar o próprio PC com Windows, desde a tela de login, pelo iPhone no 4G, direto no
 Safari. Projeto pessoal para aprender cibersegurança.
@@ -188,3 +189,8 @@ O registro das decisões, incluindo o que mudou em relação ao plano, está em
 
 noVNC 1.7.0 (MPL 2.0) e pako (MIT) estão em `static/novnc/`, sem alterações, com suas
 licenças.
+
+## Licença
+
+[MIT](LICENSE), para o código deste projeto. Os componentes em `static/novnc/` mantêm as
+licenças originais.
