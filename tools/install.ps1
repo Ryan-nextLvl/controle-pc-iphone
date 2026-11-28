@@ -51,6 +51,9 @@ Invoke-Checked { icacls $base /grant:r "${localService}:(OI)(CI)M" /Q }
 Invoke-Checked { icacls "$app\*" /reset /T /C /Q }
 Invoke-Checked { icacls $app /inheritance:r /grant:r "${admins}:(OI)(CI)F" "${system}:(OI)(CI)F" "${localService}:(OI)(CI)RX" /Q }
 
+# NumLock ligado na tela de login: o app manda o "6" pelo teclado numérico (ver static/keys.js).
+Set-ItemProperty 'Registry::HKEY_USERS\.DEFAULT\Control Panel\Keyboard' InitialKeyboardIndicators '2147483650'
+
 $python = Join-Path $app '.venv\Scripts\python.exe'
 $action = New-ScheduledTaskAction -Execute $python -WorkingDirectory $app -Argument `
     '-m uvicorn --factory controle.app:from_disk --host 127.0.0.1 --port 8765 --no-server-header --no-access-log'

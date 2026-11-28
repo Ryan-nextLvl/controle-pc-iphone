@@ -95,7 +95,7 @@ def test_registro_sem_segredos(client, clock, cfg):
 def test_arquivos_da_interface_com_tipo_certo(client):
     # No Windows o tipo vem do registro e pode ser text/plain: o navegador recusa o módulo.
     assert client.get("/").headers["content-type"].startswith("text/html")
-    for name, kind in (("app.js", "text/javascript"), ("passkey.js", "text/javascript"),
+    for name, kind in (("app.js", "text/javascript"), ("passkey.js", "text/javascript"), ("softkeys.js", "text/javascript"),
                        ("manifest.webmanifest", "application/manifest+json")):
         response = client.get(f"/{name}")
         assert response.status_code == 200 and response.headers["content-type"].startswith(kind)

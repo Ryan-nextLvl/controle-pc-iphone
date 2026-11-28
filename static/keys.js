@@ -8,6 +8,9 @@ export const KEY = {
 export function keysym(char) {
   if (char === "\n" || char === "\r") return KEY.enter;
   if (char === "\t") return KEY.tab;
+  // O TightVNC no teclado ABNT2 transforma o 6 comum em "¨6"; o 6 do teclado numérico chega certo.
+  // Exige NumLock ligado (o instalador liga na tela de login).
+  if (char === "6") return 0xffb6;
   const code = char.codePointAt(0);
   return code <= 0xff ? code : 0x01000000 + code;
 }

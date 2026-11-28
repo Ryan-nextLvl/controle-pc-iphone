@@ -1,12 +1,12 @@
 import RFB from "./novnc/core/rfb.js";
-import { KEY, SHORTCUTS, diffText, keysym } from "./keys.js";
+import { KEY, SHORTCUTS, keysym } from "./keys.js";
+import { createKeyboard } from "./softkeys.js";
 import { attachZoom } from "./gestures.js";
 import { createPasskey, usePasskey } from "./passkey.js";
 import { createTrackpad } from "./trackpad.js";
 
 const $ = (id) => document.getElementById(id);
 const RETRY_DELAYS = [1, 2, 4];
-const PADDING = "________"; // dá ao Backspace do iPhone o que apagar
 
 let rfb = null;
 let socket = null;
@@ -14,7 +14,6 @@ let attempts = 0;
 let timer = null;
 let hiddenAt = 0;
 let ctrlHeld = false;
-let typed = PADDING;
 
 const view = attachZoom($("viewport"), $("screen"));
 
@@ -240,45 +239,77 @@ function setCtrl(on) {
   $("ctrl").setAttribute("aria-pressed", String(on));
 }
 
-const keyboard = $("keyboard");
+// Teclado próprio: cada toque vira tecla na hora, sem autocorreção nem adivinhação do iPhone.
+const softKeys = createKeyboard({ send: (keys) => press(...keys) });
+const REPEAT_DELAY = 450;
+const REPEAT_EVERY = 70;
+let repeat = null;
 
-function resetKeyboard() {
-  keyboard.value = typed = PADDING;
-  keyboard.setSelectionRange(PADDING.length, PADDING.length);
+function drawKeys() {
+  const { mode, shift, mods } = softKeys.state();
+  $("keys").dataset.mode = mode;
+  $("keys").replaceChildren(...softKeys.rows().map((row) => {
+    const line = document.createElement("div");
+    line.className = "key-row";
+    for (const id of row) {
+      const key = document.createElement("button");
+      key.type = "button";
+      key.dataset.id = id;
+      key.textContent = softKeys.label(id);
+      if (id.length > 1) key.classList.add(id.startsWith("mode:") ? "mode" : "wide");
+      if (id === "space") key.classList.add("space");
+      if ((id === "shift" && shift !== "off") || mods.includes(id)) key.classList.add("on");
+      if (id === "shift" && shift === "lock") key.classList.add("locked");
+      line.append(key);
+    }
+    return line;
+  }));
 }
 
-keyboard.addEventListener("focus", () => {
-  resetKeyboard();
-  setTimeout(resetKeyboard); // o iOS reposiciona o cursor de texto depois do foco
-  document.documentElement.classList.add("typing");
-});
-keyboard.addEventListener("blur", () => document.documentElement.classList.remove("typing"));
-keyboard.addEventListener("input", () => {
-  const { backspaces, insert } = diffText(typed, keyboard.value);
-  typed = keyboard.value;
-  for (let i = 0; i < backspaces; i++) press(KEY.backspace);
-  typeText(insert);
-  if (insert.includes("\n") || typed.length < 2 || typed.length > 200) resetKeyboard();
-});
+function stopRepeat() {
+  clearTimeout(repeat);
+  clearInterval(repeat);
+  repeat = null;
+  $("keys").querySelector(".down")?.classList.remove("down");
+}
 
-// Botões da barra não podem roubar o foco, senão o teclado do iPhone fecha.
-$("bar").addEventListener("mousedown", (event) => event.preventDefault());
+// pointerdown responde na hora (o click do iOS chega atrasado e some em toques rápidos)
+$("keys").addEventListener("pointerdown", (event) => {
+  const key = event.target.closest("button");
+  if (!key) return;
+  event.preventDefault();
+  stopRepeat();
+  key.classList.add("down");
+  const id = key.dataset.id;
+  softKeys.tap(id, event.timeStamp);
+  if (id === "bksp" || ["left", "right", "up", "down"].includes(id)) {
+    repeat = setTimeout(() => { repeat = setInterval(() => softKeys.tap(id), REPEAT_EVERY); }, REPEAT_DELAY);
+  } else {
+    setTimeout(drawKeys, 90); // deixa ver a tecla acesa antes de redesenhar
+  }
+});
+for (const name of ["pointerup", "pointercancel", "pointerleave"]) $("keys").addEventListener(name, stopRepeat);
+
+function showKeys(on) {
+  stopRepeat();
+  $("keys").hidden = !on;
+  $("toggle-keyboard").setAttribute("aria-pressed", String(on));
+  if (on) drawKeys();
+  requestAnimationFrame(() => drawCursor(true));
+}
 
 $("bar").addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   if (button.dataset.key) {
     press(KEY[button.dataset.key]);
-    resetKeyboard(); // o cursor no PC mudou de lugar
   } else if (button.id === "ctrl") {
     setCtrl(!ctrlHeld);
   } else if (button.id === "toggle-keyboard") {
-    if (document.activeElement === keyboard) keyboard.blur();
-    else keyboard.focus();
+    showKeys($("keys").hidden);
   } else if (button.id === "toggle-pad") {
     setPad($("pad").hidden);
   } else if (button.id === "open-paste") {
-    keyboard.blur();
     $("paste").hidden = false;
     $("paste-text").focus();
   } else if (button.id === "open-menu") {

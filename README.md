@@ -92,7 +92,11 @@ Arrastar move · toque clica · segurar parado e arrastar arrasta · toque com d
 clique direito · deslizar dois dedos = rolagem · pinça = zoom.
 
 Com o modo desligado: toque = clique no lugar tocado · toque longo = clique direito.
-A barra de baixo abre o teclado; `⋯` tem Ctrl+Alt+Del, bloquear, câmera, Claude Code e sair.
+**Teclado** (botão ⌨): teclado próprio na tela, com páginas ABC, 123 (bom para PIN),
+#+= (símbolos e acentos) e Fn (Esc, Del, F1–F12). ⇧ vale para uma letra; dois toques
+prendem. Segurar ⌫ apaga em sequência. Para textos longos ou ditado, use **Colar**.
+
+A barra de baixo tem o teclado; `⋯` tem Ctrl+Alt+Del, bloquear, câmera, Claude Code e sair.
 
 A sessão expira após 15 minutos sem toque nem tecla.
 
