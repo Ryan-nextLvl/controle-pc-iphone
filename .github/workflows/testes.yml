@@ -1,0 +1,22 @@
+name: testes
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    # Windows: a configuração usa o DPAPI (pywin32)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run pytest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/keys.test.mjs tests/softkeys.test.mjs tests/trackpad.test.mjs

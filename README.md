@@ -1,12 +1,31 @@
 # Controle do PC pelo iPhone
 
+[![testes](https://github.com/Ryan-nextLvl/controle-pc-iphone/actions/workflows/testes.yml/badge.svg)](https://github.com/Ryan-nextLvl/controle-pc-iphone/actions/workflows/testes.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
+![Windows](https://img.shields.io/badge/PC-Windows-0078d4)
+![iOS Safari](https://img.shields.io/badge/celular-iOS%20Safari-lightgrey)
+
 Ver e usar o próprio PC com Windows, desde a tela de login, pelo iPhone no 4G, direto no
 Safari. Projeto pessoal para aprender cibersegurança.
 
 > Desenvolvido com ajuda de IA (Claude Code): o código foi escrito por ela; as decisões, a
 > instalação e os testes no aparelho foram meus.
 
-<img src="docs/img/entrada.png" alt="Tela de entrada com Face ID" width="260">
+<p>
+  <img src="docs/img/entrada.png" alt="Tela de entrada com Face ID" width="240">
+  <img src="docs/img/teclado.png" alt="Tela de controle com o teclado próprio aberto" width="240">
+</p>
+
+<sub>Imagens de demonstração: a tela do PC foi trocada por um degradê.</sub>
+
+## Destaques
+
+- **Entrada sem senha:** passkey (WebAuthn) com Face ID, conferida no servidor com `webauthn`.
+- **Nada exposto na internet:** só a rede privada do Tailscale alcança o app.
+- **Ponte WebSocket ↔ VNC em asyncio:** o servidor autentica no VNC e o celular nunca recebe a senha.
+- **Feito para o dedo:** modo mouse (touchpad), teclado próprio com página para PIN e zoom por pinça.
+- **Testado:** testes automáticos de Python e JavaScript, incluindo um VNC falso e um
+  "iPhone" falso que assina desafios de verdade, e ataques contra o app instalado.
 
 ## Como funciona
 
@@ -37,6 +56,26 @@ registro, instalador, modo mouse e teclado.
 Os ataques que fiz contra o app e as **fraquezas que continuam** estão em
 [docs/testes-de-seguranca.md](docs/testes-de-seguranca.md). Não houve auditoria
 independente.
+
+## Estrutura
+
+```
+controle/            servidor (FastAPI)
+  app.py             rotas HTTP, cabeçalhos de segurança e WebSocket /ws
+  auth.py            passkey, código de cadastro e atraso crescente
+  bridge.py, rfb.py  ponte com o VNC e autenticação no protocolo RFB
+  sessions.py        sessões com expiração por inatividade
+  audit.py           registro de acessos
+  config.py          configuração com segredo cifrado (DPAPI)
+  setup.py           assistente de configuração
+static/              web app (JavaScript sem framework + noVNC)
+  trackpad.js        modo mouse
+  softkeys.js        teclado próprio
+  passkey.js         chamadas WebAuthn do navegador
+tests/               pytest e node --test
+tools/install.ps1    instalação como tarefa agendada, com permissões de pasta
+docs/                testes de segurança e histórico das decisões
+```
 
 ## Antes de instalar
 
@@ -125,6 +164,8 @@ sem códigos nem teclas).
 
 ## Desenvolvimento
 
+Os testes rodam no GitHub Actions (Windows) a cada envio. Para rodar localmente:
+
 ```powershell
 uv run pytest
 ```
@@ -132,6 +173,16 @@ uv run pytest
 ```powershell
 node --test tests/*.test.mjs
 ```
+
+## Limitações
+
+- Feito para um PC com Windows e um iPhone; um aparelho cadastrado por vez.
+- Sem áudio nem transferência de arquivos.
+- Não liga o PC: isso fica com outro app (Wake-on-LAN).
+- O iOS aceita o código de desbloqueio do iPhone quando o Face ID falha.
+
+O registro das decisões, incluindo o que mudou em relação ao plano, está em
+[docs/historico](docs/historico/README.md).
 
 ## Componentes de terceiros
 

@@ -1,7 +1,7 @@
 # Controle do PC pelo iPhone — desenho do projeto
 
 > Em 2026-11-26 a senha e o código de 6 dígitos deram lugar ao Face ID: ver
-> `superpowers/specs/2026-11-26-face-id-design.md`.
+> [decisao-face-id.md](decisao-face-id.md).
 
 Data: 2026-11-26 · Tamanho: projeto · Situação: aguardando aprovação
 
