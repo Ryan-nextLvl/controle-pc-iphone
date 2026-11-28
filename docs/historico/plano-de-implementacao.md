@@ -1,14 +1,15 @@
 # Controle do PC pelo iPhone — plano de implementação
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> Plano original, executado tarefa por tarefa. Partes dele foram substituídas depois; ver
+> [README.md](README.md) desta pasta.
 
-**Goal:** Web app para ver e usar o PC, desde a tela de login, pelo iPhone no 4G.
+**Objetivo:** Web app para ver e usar o PC, desde a tela de login, pelo iPhone no 4G.
 
-**Architecture:** `tailscale serve` (HTTPS) → servidor FastAPI em `127.0.0.1:8765` (login, 2FA, sessão, ponte WebSocket) → TightVNC em `127.0.0.1:5900`. O celular usa noVNC.
+**Arquitetura:** `tailscale serve` (HTTPS) → servidor FastAPI em `127.0.0.1:8765` (login, 2FA, sessão, ponte WebSocket) → TightVNC em `127.0.0.1:5900`. O celular usa noVNC.
 
-**Tech Stack:** Python 3.12, uv, FastAPI, uvicorn, argon2-cffi, pyotp, pycryptodome, pywin32, pytest, noVNC, JavaScript sem framework, `node --test`.
+**Tecnologias:** Python 3.12, uv, FastAPI, uvicorn, argon2-cffi, pyotp, pycryptodome, pywin32, pytest, noVNC, JavaScript sem framework, `node --test`.
 
-**Spec:** `docs/superpowers/specs/2026-11-26-controle-pc-iphone-design.md` (no worktree `Control_Pc`; a Tarefa 1 copia spec e plano para o repositório novo).
+**Desenho:** [desenho-inicial.md](desenho-inicial.md).
 
 ## Global Constraints
 
