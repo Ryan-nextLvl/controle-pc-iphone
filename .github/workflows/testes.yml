@@ -19,4 +19,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test tests/keys.test.mjs tests/softkeys.test.mjs tests/trackpad.test.mjs
+      - run: node --test tests/keys.test.mjs tests/softkeys.test.mjs tests/trackpad.test.mjs tests/quality.test.mjs

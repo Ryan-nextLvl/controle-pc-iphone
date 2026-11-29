@@ -55,3 +55,9 @@ summary { padding: 12px 0; }
 
 #pad { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
 #cursor { position: absolute; left: 0; top: 0; pointer-events: none; }
+
+#quality { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid #334155; }
+#quality-title { font-size: 13px; color: #94a3b8; }
+.quality-options { display: flex; gap: 4px; }
+.quality-options button { flex: 1; padding: 8px 6px; font-size: 14px; }
+.quality-options button[aria-pressed="true"] { background: #1d4ed8; border-color: #3b82f6; }

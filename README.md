@@ -136,6 +136,9 @@ Com o modo desligado: toque = clique no lugar tocado · toque longo = clique dir
 #+= (símbolos e acentos) e Fn (Esc, Del, F1–F12). ⇧ vale para uma letra; dois toques
 prendem. Segurar ⌫ apaga em sequência. Para textos longos ou ditado, use **Colar**.
 
+**Qualidade da imagem** (menu `⋯`): Rápida (mais leve, para 4G fraco), Equilibrada ou Nítida.
+A escolha fica salva no aparelho.
+
 A barra de baixo tem o teclado; `⋯` tem Ctrl+Alt+Del, bloquear, câmera, Claude Code e sair.
 
 A sessão expira após 15 minutos sem toque nem tecla.

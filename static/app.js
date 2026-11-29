@@ -1,6 +1,7 @@
 import RFB from "./novnc/core/rfb.js";
 import { KEY, SHORTCUTS, keysym } from "./keys.js";
 import { createKeyboard } from "./softkeys.js";
+import { QUALITY, pickQuality } from "./quality.js";
 import { attachZoom } from "./gestures.js";
 import { createPasskey, usePasskey } from "./passkey.js";
 import { createTrackpad } from "./trackpad.js";
@@ -113,8 +114,7 @@ function connect() {
   ws.addEventListener("close", (event) => closed(ws, event.code));
   rfb = new RFB($("screen"), ws);
   rfb.scaleViewport = true;
-  rfb.qualityLevel = 5;
-  rfb.compressionLevel = 6;
+  applyQuality();
   rfb.showDotCursor = true;
   rfb.focusOnClick = false; // tocar na tela não pode fechar o teclado do iPhone
   rfb.addEventListener("connect", () => {
@@ -347,9 +347,35 @@ async function runShortcut(name) {
   press(KEY.enter);
 }
 
+// ---------- qualidade ----------
+
+let quality = pickQuality(localStorage.getItem("quality"));
+
+function applyQuality() {
+  for (const button of document.querySelectorAll("[data-quality]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.quality === quality));
+  }
+  if (!rfb) return;
+  // o noVNC avisa o VNC na hora; as próximas imagens já vêm no novo nível
+  rfb.qualityLevel = QUALITY[quality].quality;
+  rfb.compressionLevel = QUALITY[quality].compression;
+}
+
+function setQuality(name) {
+  quality = pickQuality(name);
+  localStorage.setItem("quality", quality);
+  applyQuality();
+}
+
+applyQuality();
+
 $("menu").addEventListener("click", async (event) => {
   const button = event.target.closest("button");
   if (!button) return;
+  if (button.dataset.quality) {
+    setQuality(button.dataset.quality); // menu fica aberto para ver a escolha
+    return;
+  }
   $("menu").hidden = true;
   if (button.id === "cad") rfb?.sendCtrlAltDel();
   else if (button.id === "logout") {
