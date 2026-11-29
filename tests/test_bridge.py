@@ -139,3 +139,16 @@ def test_logout_encerra_a_conexao_aberta(cfg, clock):
             handshake(ws)
             client.post("/api/logout", headers={"origin": ORIGIN})
             assert close_code(ws) == 4401
+
+
+def test_mede_tempo_de_cada_imagem_e_registra_ao_fechar(cfg, clock):
+    with fake_vnc() as addr, connect(make(cfg, clock, addr)) as ws:
+        handshake(ws)
+        for _ in range(5):
+            ws.send_bytes(b"\x03pede-imagem")
+            ws.receive_bytes()
+    log = (cfg.data_dir / "acesso.log").read_text(encoding="utf-8")
+    stats = [line for line in log.splitlines() if "screen_stats" in line]
+    assert stats and "quadros=4" in stats[-1]
+    for field in ("pc_ms=", "ciclo_ms=", "kb="):
+        assert field in stats[-1]

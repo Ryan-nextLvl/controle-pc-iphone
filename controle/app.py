@@ -11,7 +11,7 @@ from starlette.requests import HTTPConnection
 from controle import rfb
 from controle.audit import audit
 from controle.auth import Authenticator, Blocked, Denied
-from controle.bridge import BAD_ORIGIN, NO_SESSION, NO_VNC, relay
+from controle.bridge import BAD_ORIGIN, NO_SESSION, NO_VNC, FrameTimer, relay
 from controle.config import DATA_DIR, Config, load
 from controle.sessions import Sessions
 
@@ -136,8 +136,11 @@ def create_app(cfg: Config, vnc_addr=("127.0.0.1", 5900), clock=time.time) -> Fa
             record(ws, "vnc_unavailable")
             return await ws.close(NO_VNC)
         record(ws, "screen_open")
-        code = await relay(ws, reader, writer, sessions, token)
+        timer = FrameTimer()
+        code = await relay(ws, reader, writer, sessions, token, timer)
         record(ws, "screen_close")
+        if timer.cycle:
+            record(ws, timer.summary())
         if code:
             await ws.close(code)
 
