@@ -1,7 +1,7 @@
 // Modo mouse: o dedo empurra um cursor, como num touchpad, em vez de ter que acertar o alvo.
 // Arrastar move · toque clica · segurar parado arrasta · dois dedos: toque = direito,
 // deslizar = rolar, pinça = zoom.
-const MOVE = 6; // px que ainda contam como toque parado
+const MOVE = 6; // px até onde o gesto ainda conta como toque (o cursor anda mesmo assim)
 const TAP_MS = 300;
 const HOLD_MS = 450;
 const PINCH = 30;
@@ -43,10 +43,13 @@ export function createTrackpad({ size, scale, send, zoom,
     start(touches, time) {
       fingers = [...fingers.filter((f) => !touches.some((t) => t.id === f.id)), ...touches];
       if (!gesture) {
-        gesture = { time, moved: false, count: 0, held: false, kind: null };
+        position();
+        // onde o cursor estava ao encostar: toque e "segurar" acontecem aqui, mesmo com o dedo tremendo
+        gesture = { time, moved: false, count: 0, held: false, kind: null, home: { ...cursor } };
         gesture.timer = setTimeout(() => {
           if (gesture && !gesture.moved && gesture.count === 1) {
             gesture.held = true;
+            cursor = { ...gesture.home };
             emit(LEFT);
           }
         }, HOLD_MS);
@@ -68,8 +71,7 @@ export function createTrackpad({ size, scale, send, zoom,
         if (!gesture.moved) clearTimeout(gesture.timer);
         gesture.moved = true;
       }
-      if (!gesture.moved) return;
-
+      // um dedo: o cursor anda desde o primeiro pixel (sem zona morta)
       if (gesture.count === 1) {
         const factor = SPEED / scale();
         position();
@@ -77,7 +79,7 @@ export function createTrackpad({ size, scale, send, zoom,
         cursor.y += (now.y - gesture.last.y) * factor;
         emit(gesture.held ? LEFT : 0);
         gesture.last = now;
-      } else if (gesture.count === 2 && fingers.length === 2) {
+      } else if (gesture.moved && gesture.count === 2 && fingers.length === 2) {
         gesture.kind ??= Math.abs(distance - gesture.spread) > PINCH ? "pinch" : "scroll";
         if (gesture.kind === "pinch") {
           if (gesture.lastSpread) zoom(distance / gesture.lastSpread, now.x, now.y);
@@ -98,7 +100,10 @@ export function createTrackpad({ size, scale, send, zoom,
       if (!gesture || fingers.length) return;
       release();
       if (!gesture.held && !gesture.moved && time - gesture.time < TAP_MS) {
-        if (gesture.count === 1) click(LEFT);
+        if (gesture.count === 1) {
+          cursor = { ...gesture.home };
+          click(LEFT);
+        }
         else if (gesture.count === 2) click(RIGHT);
       }
       gesture = null;

@@ -86,3 +86,28 @@ test("toque interrompido pelo iOS solta o botão", () => {
   pad.cancel();
   assert.deepEqual(sent.at(-1), [960, 540, 0]);
 });
+
+test("o cursor anda desde o primeiro pixel, sem zona morta nem pulo", () => {
+  const { pad, sent, f } = setup();
+  pad.start([f(1, 100, 100)], 0);
+  pad.move([f(1, 102, 100)]);
+  assert.deepEqual(sent, [[964, 540, 0]]);
+  pad.move([f(1, 104, 100)]);
+  assert.deepEqual(sent.at(-1), [968, 540, 0]);
+});
+
+test("toque com o dedo tremendo clica onde o toque começou", () => {
+  const { pad, sent, f } = setup();
+  pad.start([f(1, 100, 100)], 0);
+  pad.move([f(1, 103, 101)]);
+  pad.end([], 150);
+  assert.deepEqual(sent.slice(-2), [[960, 540, 1], [960, 540, 0]]);
+});
+
+test("segurar com o dedo tremendo prende o botão onde o toque começou", () => {
+  const { pad, sent, f, holdNow } = setup();
+  pad.start([f(1, 100, 100)], 0);
+  pad.move([f(1, 102, 101)]);
+  holdNow();
+  assert.deepEqual(sent.at(-1), [960, 540, 1]);
+});
